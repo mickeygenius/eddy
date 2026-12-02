@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <filter id="s" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#3C0A23" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g filter="url(#s)">
+    <rect x="96" y="120" width="320" height="320" rx="40" fill="#ffffff"/>
+    <path d="M96 178 a40 40 0 0 1 40 -40 h240 a40 40 0 0 1 40 40 v40 h-320 z" fill="#DB2777"/>
+    <rect x="138" y="172" width="50" height="14" rx="7" fill="#FFBED8"/>
+    <rect x="192" y="172" width="50" height="14" rx="7" fill="#FFBED8"/>
+    <rect x="162" y="74" width="32" height="88" rx="16" fill="#ffffff" stroke="#DB2777" stroke-width="8"/>
+    <rect x="318" y="74" width="32" height="88" rx="16" fill="#ffffff" stroke="#DB2777" stroke-width="8"/>
+    <text x="256" y="348" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="172" font-weight="700" fill="#DB2777" text-anchor="middle">日</text>
+  </g>
+</svg>
