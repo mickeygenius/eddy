@@ -1,5 +1,5 @@
 {
-  "savedAt": "2026-12-03T07:05:16.889Z",
+  "savedAt": "2026-12-03T09:13:11.314Z",
   "events": [
     {
       "category": "学习",
@@ -10,7 +10,7 @@
       "note": "目标：北京师范大学，心理学。",
       "private": false,
       "pin": true,
-      "color": "#3b82f6",
+      "color": "#2563eb",
       "icon": "🏆",
       "createdAt": "2026-12-03T02:12:10.449Z"
     },
@@ -38,7 +38,7 @@
       "note": "工人身份非管理岗53岁5个月退休，最早可弹性提前3年",
       "private": true,
       "pin": false,
-      "color": "#84cc16"
+      "color": "#f472b6"
     },
     {
       "category": "生活",
@@ -77,7 +77,7 @@
       "note": "干部，管理岗，58岁退休，弹性提前3年。",
       "private": true,
       "pin": false,
-      "color": "#84cc16"
+      "color": "#f472b6"
     },
     {
       "category": "工作",
@@ -90,7 +90,7 @@
       "note": "干部，管理岗58岁退休，53岁进保护期",
       "private": true,
       "pin": false,
-      "color": "#22c55e"
+      "color": "#84cc16"
     },
     {
       "category": "工作",
@@ -103,9 +103,10 @@
       "note": "工人，非管理岗53岁5个月退休，提前5年进入保护期。",
       "private": true,
       "pin": false,
-      "color": "#22c55e"
+      "color": "#84cc16"
     },
     {
+      "category": "其他",
       "id": "a97fe9b2-8821-434d-abcd-4a1249d19002",
       "createdAt": "2026-12-03T06:55:12.271Z",
       "title": "壬寅",
@@ -115,10 +116,10 @@
       "note": "转水木大运",
       "private": true,
       "pin": false,
-      "category": "其他",
-      "color": "#06b6d4"
+      "color": "#60a5fa"
     },
     {
+      "category": "生活",
       "id": "b24642c4-45d2-441c-b099-0589c70e4d76",
       "createdAt": "2026-12-03T06:56:49.156Z",
       "title": "妈妈生日",
@@ -128,10 +129,10 @@
       "note": "70大寿",
       "private": false,
       "pin": false,
-      "category": "生活",
-      "color": "#f43f5e"
+      "color": "#f472b6"
     },
     {
+      "category": "生活",
       "id": "50cb8202-615b-4f16-a143-8078a61849a1",
       "createdAt": "2026-12-03T06:57:33.511Z",
       "title": "爸爸生日",
@@ -141,10 +142,10 @@
       "note": "爸爸72大寿",
       "private": false,
       "pin": false,
-      "category": "学习",
-      "color": "#22c55e"
+      "color": "#60a5fa"
     },
     {
+      "category": "生活",
       "id": "af170e33-5eac-4122-8332-b1905778922a",
       "createdAt": "2026-12-03T06:58:27.781Z",
       "title": "浩洋生日",
@@ -154,10 +155,10 @@
       "note": "宝宝17岁花季",
       "private": false,
       "pin": false,
-      "category": "其他",
-      "color": "#a855f7"
+      "color": "#c084fc"
     },
     {
+      "category": "生活",
       "id": "35c2f1b4-a80f-465e-b7dc-6b4292572f3f",
       "createdAt": "2026-12-03T06:59:22.667Z",
       "title": "悦生日",
@@ -167,10 +168,10 @@
       "note": "我46岁生日",
       "private": false,
       "pin": false,
-      "category": "学习",
-      "color": "#ec4899"
+      "color": "#f472b6"
     },
     {
+      "category": "其他",
       "id": "030ab78c-4a59-4289-b7ab-376ff87c6cab",
       "createdAt": "2026-12-03T07:02:29.276Z",
       "title": "洋乙酉",
@@ -180,10 +181,10 @@
       "note": "",
       "private": false,
       "pin": false,
-      "category": "其他",
-      "color": "#84cc16"
+      "color": "#a3e635"
     },
     {
+      "category": "其他",
       "id": "17c446da-f16a-4ee5-825e-e5a8eebcf2d3",
       "createdAt": "2026-12-03T07:04:29.780Z",
       "title": "辛丑",
@@ -193,8 +194,7 @@
       "note": "土金一片，闷局十年。",
       "private": false,
       "pin": false,
-      "category": "其他",
-      "color": "#ec4899"
+      "color": "#f59e0b"
     }
   ],
   "quotes": []
