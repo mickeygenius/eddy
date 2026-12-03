@@ -6,7 +6,7 @@ const CLOUD_KEY = 'countdown.cloudUrl';
 const AUTO_BAK_KEY = 'countdown.autoBakDay';
 const DATA_FILE = '岁月静好数据.json';
 const fileState = { dir: null, handle: null, ok: false };
-const COLORS = ['#ec4899', '#f43f5e', '#f97316', '#f59e0b', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7'];
+const COLORS = ['#2563eb', '#3b82f6', '#6366f1', '#60a5fa', '#0ea5e9', '#06b6d4', '#14b8a6', '#10b981', '#22c55e', '#84cc16', '#a3e635', '#eab308', '#facc15', '#fbbf24', '#f59e0b', '#f97316', '#ef4444', '#f43f5e', '#ec4899', '#f472b6', '#d946ef', '#a855f7', '#8b5cf6', '#c084fc'];
 const CATEGORIES = [
   { name: '工作', icon: '💻' },
   { name: '生活', icon: '🌳' },
@@ -205,9 +205,12 @@ function catIcon(name) {
 }
 
 const RING_OF = {
-  '#ec4899': '#3b82f6', '#f43f5e': '#14b8a6', '#f97316': '#06b6d4', '#f59e0b': '#6366f1',
-  '#84cc16': '#8b5cf6', '#22c55e': '#a855f7', '#14b8a6': '#f43f5e', '#06b6d4': '#f97316',
-  '#3b82f6': '#ec4899', '#6366f1': '#f59e0b', '#8b5cf6': '#84cc16', '#a855f7': '#22c55e'
+  '#3b82f6': '#f97316', '#60a5fa': '#f43f5e', '#2563eb': '#f59e0b', '#0ea5e9': '#ef4444',
+  '#06b6d4': '#f97316', '#14b8a6': '#f43f5e', '#10b981': '#f43f5e', '#22c55e': '#a855f7',
+  '#84cc16': '#8b5cf6', '#a3e635': '#c026d3', '#eab308': '#6366f1', '#facc15': '#a855f7',
+  '#fbbf24': '#8b5cf6', '#f59e0b': '#6366f1', '#f97316': '#06b6d4', '#f43f5e': '#14b8a6',
+  '#ef4444': '#06b6d4', '#ec4899': '#3b82f6', '#f472b6': '#6366f1', '#d946ef': '#22c55e',
+  '#a855f7': '#22c55e', '#c084fc': '#14b8a6', '#8b5cf6': '#84cc16', '#6366f1': '#f59e0b'
 };
 
 function hexComplement(hex) {
@@ -289,7 +292,7 @@ function cardHTML(ev) {
   const color = ev.color || COLORS[0];
   const num = p.state === 'today' ? '今天' : String(Math.abs(p.remaining));
   const unit = p.state === 'today' ? '' : '<span class="card-unit">天</span>';
-  return `<a class="card${p.state === 'passed' ? ' passed' : ''}" style="background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.12)),${color}" href="#/event/${ev.id}">
+  return `<a class="card${p.state === 'passed' ? ' passed' : ''}${ev.pin ? ' pinned' : ''}" style="background:linear-gradient(105deg,${color} 0%,${color} 42%,color-mix(in srgb,${color} 58%,#fff) 80%,color-mix(in srgb,${color} 80%,#fff) 100%)" href="#/event/${ev.id}">
     ${ev.pin ? PIN_SVG : ''}
     <div class="card-num">${num}${unit}</div>
     <div class="card-info">
@@ -298,7 +301,7 @@ function cardHTML(ev) {
         <span class="card-date">${fmtDateShort(ev.targetDate)}</span>
         <span class="card-cat">${catIcon(ev.category) ? catIcon(ev.category) + ' ' : ''}${esc(ev.category || '其他')}</span>
       </div>
-      <div class="card-bar"><i style="width:${p.percent}%"></i></div>
+      <div class="card-bar"><i style="width:${p.percent}%;background:#fff"></i></div>
     </div>
   </a>`;
 }
@@ -328,8 +331,8 @@ function renderHome(root) {
       </div>
       <div class="header-actions">
         <button class="btn-mini" id="btn-add-top" type="button">＋ 添加</button>
-        <a class="btn-mini" href="#/data">数据</a>
         <a class="btn-mini" href="#/private">隐藏</a>
+        <a class="btn-mini" href="#/data">数据</a>
       </div>
     </header>
     <div class="listbar">
@@ -467,7 +470,7 @@ function renderDetail(root, id) {
     <div class="detail">
       <div class="ring-wrap">
         ${ringSVG(p.ratio, 224, ringTone(color))}
-        <div class="ring-center" style="background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(0,0,0,.12)),${color}">
+        <div class="ring-center" style="background:linear-gradient(180deg,rgba(255,255,255,.16),${ringTone(color)}2e),${color}">
           <div class="big">${big}</div>
           <div class="unit">${unit}</div>
         </div>
