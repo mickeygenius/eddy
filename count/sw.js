@@ -1,13 +1,13 @@
-const CACHE = 'countdown-v22';
+const CACHE = 'countdown-v24';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './js/quotes.js',
-  './js/app.js',
+  './quotes.js',
+  './app.js',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {

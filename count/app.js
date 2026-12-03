@@ -1,6 +1,11 @@
 'use strict';
 
 const STORAGE_KEY = 'countdown.data.v1';
+const SAVED_KEY = 'countdown.savedAt';
+const CLOUD_KEY = 'countdown.cloudUrl';
+const AUTO_BAK_KEY = 'countdown.autoBakDay';
+const DATA_FILE = '岁月静好数据.json';
+const fileState = { dir: null, handle: null, ok: false };
 const COLORS = ['#ec4899', '#f43f5e', '#f97316', '#f59e0b', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7'];
 const CATEGORIES = [
   { name: '工作', icon: '💻' },
@@ -113,7 +118,49 @@ function load() {
 }
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(SAVED_KEY, new Date().toISOString());
+  } catch (err) {}
+  if (fileState.dir) {
+    persistToFile().then((ok) => {
+      if (!ok) {
+        updateFileBadge();
+        warnFileFail();
+      } else {
+        fileFailWarned = false;
+      }
+    });
+  }
+  maybeAutoDownloadBackup();
+}
+
+let fileFailWarned = false;
+function warnFileFail() {
+  if (fileFailWarned) return;
+  fileFailWarned = true;
+  toast('自动保存到数据文件失败，请在「数据」页重新连接');
+}
+
+function armFileRetry() {
+  const retry = () => {
+    if (!fileState.dir || fileState.ok || !fileApiOk()) return;
+    persistToFile(true).then((ok) => {
+      if (ok) {
+        fileFailWarned = false;
+        updateFileBadge();
+        toast('数据文件夹已重新连上，已自动保存');
+      } else {
+        setTimeout(armFileRetry, 5000);
+      }
+    });
+  };
+  window.addEventListener('pointerdown', retry, { capture: true, once: true });
+  window.addEventListener('keydown', retry, { capture: true, once: true });
+}
+
+function dataPayload() {
+  return JSON.stringify({ savedAt: new Date().toISOString(), events: data.events, quotes: data.quotes }, null, 2);
 }
 
 function startISO(ev) {
@@ -281,8 +328,7 @@ function renderHome(root) {
       </div>
       <div class="header-actions">
         <button class="btn-mini" id="btn-add-top" type="button">＋ 添加</button>
-        <button class="btn-mini" id="btn-import" type="button">导入</button>
-        <button class="btn-mini" id="btn-export" type="button">导出</button>
+        <a class="btn-mini" href="#/data">数据</a>
         <a class="btn-mini" href="#/private">隐藏</a>
       </div>
     </header>
@@ -297,7 +343,6 @@ function renderHome(root) {
       ? `<div class="cards${grid ? ' grid' : ''}">${list.map(cardHTML).join('')}</div>`
       : `<div class="empty" id="btn-empty-add">${EMPTY_TEXT[tab]}</div>`}
     <button class="fab" id="btn-add" type="button" aria-label="添加">+</button>
-    <input type="file" id="file-import" accept="application/json,.json" hidden>
   `;
   root.querySelectorAll('#tabs button').forEach((b) => {
     b.onclick = () => { tab = b.dataset.t; renderHome(root); };
@@ -311,10 +356,6 @@ function renderHome(root) {
   root.querySelector('#btn-add-top').onclick = () => { location.hash = '#/add'; };
   const emptyAdd = root.querySelector('#btn-empty-add');
   if (emptyAdd) emptyAdd.onclick = () => { location.hash = '#/add'; };
-  root.querySelector('#btn-export').onclick = exportJSON;
-  const fileInput = root.querySelector('#file-import');
-  root.querySelector('#btn-import').onclick = () => fileInput.click();
-  fileInput.onchange = importJSON;
 }
 
 function renderPrivate(root) {
@@ -339,6 +380,66 @@ function renderPrivate(root) {
     try { localStorage.setItem('countdown.view', viewMode); } catch (err) {}
     renderPrivate(root);
   };
+}
+
+function renderData(root) {
+  root.innerHTML = `
+    <header class="header">
+      <h1>数据</h1>
+      <div class="header-actions">
+        <a class="btn-mini" href="#/">返回</a>
+      </div>
+    </header>
+    <section class="panel">
+      <h3>数据文件（推荐）</h3>
+      <div class="data-row">
+        <div><b>连接数据文件夹</b><div class="muted" id="fileInfo">正在检查…</div>
+          <div class="muted" style="margin-top:6px;">建议选一个网盘同步目录（如 OneDrive、坚果云）里的文件夹，「岁月静好数据.json」会自动存进去、跟着网盘同步到手机。</div>
+        </div>
+        <button class="btn primary" id="btnFile" type="button">连接数据文件</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h3>云端同步（手机）</h3>
+      <div class="data-row">
+        <div><b>从云端载入</b><div class="muted">把云端最新的「岁月静好数据.json」拉到本机（换设备/清理浏览器后靠它恢复）。电脑更新后把文件上传到 GitHub，手机点这里同步。</div></div>
+        <button class="btn primary" id="btnCloud" type="button">从云端载入</button>
+      </div>
+      <label class="fld" style="margin-top:10px;">自定义数据文件网址（可选，默认同目录 岁月静好数据.json）
+        <input id="cloudUrl" placeholder="留空即可">
+      </label>
+      <button class="q-refresh" id="btnCloudClear" type="button" style="margin-top:8px;">清除记住的网址</button>
+      <div class="muted" id="cloudInfo" style="margin-top:8px;"></div>
+    </section>
+    <section class="panel">
+      <h3>备份与导入</h3>
+      <div class="data-row">
+        <div><b>导出备份</b><div class="muted">生成「岁月静好备份_日期.json」，可存到文件/网盘；换电脑用「导入备份」恢复。</div></div>
+        <button class="btn" id="btnExport" type="button">导出备份</button>
+      </div>
+      <div class="data-row" style="margin-top:14px;">
+        <div><b>导入备份</b><div class="muted">选择之前导出的备份文件，将全部替换当前数据。</div></div>
+        <button class="btn" id="btnImport" type="button">导入备份</button>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden>
+      </div>
+    </section>
+  `;
+  root.querySelector('#btnFile').onclick = connectDataFile;
+  root.querySelector('#btnCloud').onclick = loadFromCloud;
+  root.querySelector('#btnCloudClear').onclick = () => {
+    try { localStorage.removeItem(CLOUD_KEY); } catch (err) {}
+    const inp = root.querySelector('#cloudUrl');
+    if (inp) inp.value = '';
+    const ci = root.querySelector('#cloudInfo');
+    if (ci) ci.textContent = '已清除记住的网址，下次使用默认同目录。';
+  };
+  const cu = root.querySelector('#cloudUrl');
+  try { cu.value = localStorage.getItem(CLOUD_KEY) || ''; } catch (err) {}
+  root.querySelector('#btnExport').onclick = exportJSON;
+  const fi = root.querySelector('#fileImport');
+  root.querySelector('#btnImport').onclick = () => fi.click();
+  fi.onchange = importJSON;
+  updateFileBadge();
 }
 
 function renderDetail(root, id) {
@@ -538,13 +639,266 @@ function renderForm(root, id) {
   };
 }
 
-function exportJSON() {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+/* ================= 数据文件（File System Access API） ================= */
+
+function fileApiOk() { return !!(window && window.showDirectoryPicker); }
+
+function isMobile() { return /iPhone|iPad|iPod|Android|Mobile/i.test((navigator && navigator.userAgent) || ''); }
+
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open('suiyueDB', 1);
+    rq.onupgradeneeded = () => { rq.result.createObjectStore('kv'); };
+    rq.onsuccess = () => { res(rq.result); };
+    rq.onerror = () => { rej(rq.error); };
+  });
+}
+
+function idbPut(key, val) {
+  return idbOpen().then((db) => new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(val, key);
+    tx.oncomplete = () => { res(); };
+    tx.onerror = () => { rej(tx.error); };
+  }));
+}
+
+function idbGet(key) {
+  return idbOpen().then((db) => new Promise((res) => {
+    const g = db.transaction('kv').objectStore('kv').get(key);
+    g.onsuccess = () => { res(g.result); };
+    g.onerror = () => { res(undefined); };
+  })).catch(() => undefined);
+}
+
+function showConnectStatus(msg) {
+  const info = document.getElementById('fileInfo');
+  if (info) info.innerHTML = msg;
+}
+
+function updateFileBadge() {
+  const info = document.getElementById('fileInfo');
+  const btn = document.getElementById('btnFile');
+  if (!info || !btn) return;
+  if (!fileApiOk()) {
+    if (isMobile()) {
+      info.innerHTML = '手机版：数据自动存在本机浏览器里，每天首次保存自动下载备份（按提示存到「文件」App/下载目录）；重要节点请用下方「导出备份」另存。';
+    } else {
+      info.innerHTML = '当前浏览器不支持本地文件存储，请用 <b>Edge 或 Chrome</b> 打开本页；每天会自动下载一份备份到「下载」文件夹，请留意。';
+    }
+    btn.classList.add('hidden');
+    return;
+  }
+  btn.classList.remove('hidden');
+  if (!fileState.dir) {
+    info.innerHTML = '未连接：数据只存在浏览器里，清理缓存/无痕模式会丢失。建议连接数据文件夹（如网盘同步目录）。';
+    btn.textContent = '连接数据文件';
+  } else if (fileState.ok) {
+    info.innerHTML = '已连接：每次改动自动保存到所选文件夹的 <b>岁月静好数据.json</b>（每天另存一份快照）。';
+    btn.textContent = '更换文件夹';
+  } else {
+    info.innerHTML = '已记住上次的数据文件夹，但需要重新授权。点击右侧按钮恢复连接（文件本身不会丢失）。';
+    btn.textContent = '重新连接';
+  }
+}
+
+async function persistToFile(interactive) {
+  if (!fileState.dir) return false;
+  try {
+    let st = await fileState.dir.queryPermission({ mode: 'readwrite' });
+    if (st !== 'granted') {
+      try { st = await fileState.dir.requestPermission({ mode: 'readwrite' }); } catch (err) {}
+      if (st !== 'granted') throw new Error('permission');
+    }
+    const payload = dataPayload();
+    let fh = fileState.handle;
+    if (!fh) { fh = await fileState.dir.getFileHandle(DATA_FILE, { create: true }); fileState.handle = fh; }
+    const w = await fh.createWritable();
+    await w.write(payload);
+    await w.close();
+    try {
+      const snap = await fileState.dir.getFileHandle('岁月静好数据_' + toISO(new Date()) + '.json', { create: true });
+      const w2 = await snap.createWritable();
+      await w2.write(payload);
+      await w2.close();
+    } catch (err) {}
+    fileState.ok = true;
+    return true;
+  } catch (err) {
+    fileState.ok = false;
+    return false;
+  }
+}
+
+function maybeAutoDownloadBackup() {
+  if (fileState.ok) return;
+  const day = toISO(new Date());
+  let last = null;
+  try { last = localStorage.getItem(AUTO_BAK_KEY); } catch (err) {}
+  if (last === day) return;
+  try { localStorage.setItem(AUTO_BAK_KEY, day); } catch (err) { return; }
+  try { saveBlobSmart(new Blob([dataPayload()], { type: 'application/json' }), '岁月静好自动备份_' + day + '.json'); } catch (err) {}
+}
+
+async function findBackupFile(dir) {
+  try {
+    const names = [];
+    for await (const e of dir.entries()) {
+      const nm = e[0];
+      if (typeof nm === 'string' && /^岁月静好(?:数据|备份|自动备份)_\d{4}-\d{2}-\d{2}\.json$/.test(nm)) names.push(nm);
+    }
+    if (!names.length) return null;
+    names.sort();
+    const fh = await dir.getFileHandle(names[names.length - 1]);
+    const txt = await fh.getFile().then((f) => f.text());
+    const d = normalize(JSON.parse(txt));
+    if (d && d.events.length) return { name: names[names.length - 1], data: d, count: d.events.length };
+  } catch (err) {}
+  return null;
+}
+
+function downloadBlob(blob, filename) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `countdown-backup-${toISO(new Date()).replace(/-/g, '')}.json`;
+  a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (err) {} }, 600);
+}
+
+function saveBlobSmart(blob, filename) {
+  try {
+    if (isMobile() && navigator.canShare && typeof File !== 'undefined') {
+      const file = new File([blob], filename, { type: 'application/json' });
+      if (navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: filename }).catch(() => { try { downloadBlob(blob, filename); } catch (err) {} });
+        return;
+      }
+    }
+    downloadBlob(blob, filename);
+  } catch (err) {}
+}
+
+async function connectDataFile() {
+  if (!fileApiOk()) { alert('当前浏览器不支持本地文件存储，请用 Edge 或 Chrome 浏览器打开本页'); return; }
+  let dir;
+  try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); }
+  catch (err) { if (!err || err.name !== 'AbortError') alert('无法打开文件夹选择器：' + ((err && err.message) || err)); return; }
+  try {
+    showConnectStatus('已选择文件夹「' + (dir.name || '?') + '」，正在读取数据文件…');
+    const fh = await dir.getFileHandle(DATA_FILE, { create: true });
+    const text = await fh.getFile().then((f) => f.text());
+    let fileHasData = false;
+    if (text && text.trim()) {
+      try {
+        const d = normalize(JSON.parse(text));
+        if (d && d.events.length) {
+          fileHasData = true;
+          if (data.events.length && !confirm('该文件夹里已有 ' + d.events.length + ' 个事件，用文件中的数据替换当前数据吗？（选“取消”将放弃本次连接）')) return;
+          data = d;
+        }
+      } catch (err) {
+        if (!confirm('数据文件内容无法解析，仍要连接并覆盖它吗？')) return;
+      }
+    }
+    if (!fileHasData && !data.events.length) {
+      showConnectStatus('正在检查文件夹里的备份文件…');
+      const bak = await findBackupFile(dir);
+      if (bak) {
+        if (confirm('文件夹里发现备份「' + bak.name + '」，含 ' + bak.count + ' 个事件，载入它恢复数据吗？（选“取消”则从空数据开始）')) {
+          data = bak.data;
+          fileHasData = true;
+        }
+      }
+    }
+    fileState.dir = dir; fileState.handle = fh; fileState.ok = true;
+    await Promise.race([idbPut('suiyueDirHandle', dir).catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
+    save();
+    const wrote = await persistToFile();
+    route();
+    if (!wrote) {
+      showConnectStatus('连接已建立，但写入数据文件失败（文件夹可能只读、被占用或需要授权）。请重新点击「连接数据文件」再选一次这个文件夹。');
+      return;
+    }
+    updateFileBadge();
+    toast(fileHasData ? '已连接，已载入文件中的数据；今后改动自动保存' : '已连接，当前数据已写入所选文件夹；今后改动自动保存');
+  } catch (err) {
+    showConnectStatus('连接失败：' + ((err && err.message) || err) + '<br>请重试；若反复失败，把这里显示的文字告诉维护者。');
+    alert('连接失败：' + ((err && err.message) || err));
+  }
+}
+
+function restoreFileHandle() {
+  if (!fileApiOk()) { updateFileBadge(); return; }
+  idbGet('suiyueDirHandle').then((dir) => {
+    if (!dir) { updateFileBadge(); return; }
+    fileState.dir = dir;
+    Promise.all([dir.getFileHandle(DATA_FILE), dir.queryPermission({ mode: 'readwrite' })]).then((arr) => {
+      fileState.handle = arr[0];
+      if (arr[1] !== 'granted') { fileState.ok = false; updateFileBadge(); return; }
+      return arr[0].getFile().then((f) => f.text()).then((text) => {
+        const d = normalize(JSON.parse(text || '{}'));
+        if (!data.events.length && d.events.length) {
+          data = d;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (err) {}
+          route();
+          toast('已从数据文件夹恢复');
+        }
+        fileState.ok = true;
+        updateFileBadge();
+      }).catch(() => { fileState.ok = true; updateFileBadge(); });
+    }).catch(() => { updateFileBadge(); });
+  }).catch(() => {});
+}
+
+function loadFromCloud() {
+  const input = document.getElementById('cloudUrl');
+  const custom = ((input && input.value) || '').trim();
+  let url = custom || DATA_FILE;
+  if (custom) {
+    if (!/\.json(\?|$)/i.test(url)) url = url.replace(/\/?$/, '/') + DATA_FILE;
+    try { localStorage.setItem(CLOUD_KEY, custom); } catch (err) {}
+  }
+  const info = document.getElementById('cloudInfo');
+  const fetchUrl = url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+  if (info) info.textContent = '正在拉取：' + url;
+  return fetch(fetchUrl, { cache: 'no-store' }).then((r) => {
+    if (!r.ok) throw new Error('云端返回 ' + r.status + (r.status === 404 ? '（数据文件还没上传到仓库）' : ''));
+    return r.text();
+  }).then((txt) => {
+    const raw = JSON.parse(txt);
+    const d = normalize(raw);
+    if (!d || !Array.isArray(d.events)) throw new Error('内容不是本系统的数据文件');
+    const cloudTs = raw.savedAt || null;
+    let localTs = null;
+    try { localTs = localStorage.getItem(SAVED_KEY); } catch (err) {}
+    if (data.events.length && localTs && cloudTs && new Date(localTs).getTime() >= new Date(cloudTs).getTime()) {
+      if (info) info.textContent = '本地已是最新，未做改动。';
+      toast('本地已是最新');
+      return;
+    }
+    if (data.events.length && !confirm('云端数据：' + d.events.length + ' 个事件\n\n载入将替换当前 ' + data.events.length + ' 个事件，确定继续吗？')) {
+      if (info) info.textContent = '已取消载入。';
+      return;
+    }
+    data = d;
+    save();
+    route();
+    updateFileBadge();
+    const ci = document.getElementById('cloudInfo');
+    if (ci) ci.textContent = '载入成功：' + d.events.length + ' 个事件';
+    toast('云端数据已载入');
+  }).catch((err) => {
+    const msg = '载入失败：' + (err && err.message ? err.message : err);
+    if (info) info.textContent = msg;
+    alert(msg + '\n\n请检查：1) 数据文件是否已上传到仓库 2) 网址是否正确 3) 设备是否联网。');
+  });
+}
+
+function exportJSON() {
+  try {
+    saveBlobSmart(new Blob([dataPayload()], { type: 'application/json' }), '岁月静好备份_' + toISO(new Date()) + '.json');
+  } catch (err) {}
   toast('已导出备份文件');
 }
 
@@ -584,6 +938,7 @@ function route() {
 
   if (hash === '#/' || hash === '') return renderHome(root);
   if (hash === '#/private') return renderPrivate(root);
+  if (hash === '#/data') return renderData(root);
   if (hash === '#/add') return renderForm(root, null);
 
   let m = hash.match(/^#\/event\/(.+)$/);
@@ -601,4 +956,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+restoreFileHandle();
+armFileRetry();
 route();

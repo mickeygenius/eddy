@@ -466,6 +466,58 @@ body {
   z-index: 9;
 }
 
+/* ---- 数据页 ---- */
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+.panel h3 { margin: 0 0 10px; font-size: 16px; color: var(--text); }
+
+.panel .muted { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+.panel .data-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.panel .data-row .btn { flex: none; padding: 10px 16px; }
+
+.fld {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.fld input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.fld input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.15);
+}
+
+.hidden { display: none !important; }
+
 /* ---- 手机版适配 (Android / iOS) ---- */
 
 @media (max-width: 520px) {
