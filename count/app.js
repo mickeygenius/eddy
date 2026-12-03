@@ -292,8 +292,9 @@ function cardHTML(ev) {
   const color = ev.color || COLORS[0];
   const num = p.state === 'today' ? '今天' : String(Math.abs(p.remaining));
   const unit = p.state === 'today' ? '' : '<span class="card-unit">天</span>';
-  return `<a class="card${p.state === 'passed' ? ' passed' : ''}${ev.pin ? ' pinned' : ''}" style="background:linear-gradient(105deg,${color} 0%,${color} 42%,color-mix(in srgb,${color} 58%,#fff) 80%,color-mix(in srgb,${color} 80%,#fff) 100%)" href="#/event/${ev.id}">
-    ${ev.pin ? PIN_SVG : ''}
+  const cMid = mixWhite(color, 0.42);
+  const cEnd = mixWhite(color, 0.72);
+  return `<a class="card${p.state === 'passed' ? ' passed' : ''}" style="background:linear-gradient(105deg,${color} 0%,${color} 42%,${cMid} 78%,${cEnd} 100%)" href="#/event/${ev.id}">
     <div class="card-num">${num}${unit}</div>
     <div class="card-info">
       <div class="card-line">
@@ -326,7 +327,7 @@ function renderHome(root) {
   root.innerHTML = `
     <header class="header">
       <div class="brand">
-        <h1>岁月静好</h1>
+        <h1 class="brand-title"><svg class="brand-title-svg" width="138" height="38" viewBox="0 0 138 38" role="img" aria-label="岁月静好"><defs><linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1e3a8a"/><stop offset="0.55" stop-color="#2563eb"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><text x="0" y="29" font-size="30" font-weight="800" letter-spacing="1" fill="url(#titleGrad)" font-family="Microsoft YaHei, PingFang SC, sans-serif">岁月静好</text></svg></h1>
         <div class="sub">三餐四季 · 细水长流</div>
       </div>
       <div class="header-actions">

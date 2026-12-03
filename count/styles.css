@@ -150,10 +150,6 @@ body {
   transition: transform 0.12s;
 }
 
-.card.pinned .card-info { padding-right: 24px; }
-
-.cards.grid .card.pinned .card-info { padding-right: 0; }
-
 .card:active { transform: scale(0.98); }
 
 .cards.grid .card {
@@ -182,14 +178,6 @@ body {
   font-weight: 700;
   letter-spacing: 0.5px;
 }
-
-.pin { position: absolute; top: 9px; right: 11px; width: 15px; height: 15px; opacity: 0.95; }
-
-.card.pinned .card-info { padding-right: 24px; }
-
-.cards.grid .card.pinned .card-info { padding-right: 0; }
-
-.cards.grid .pin { position: static; }
 
 .card-top-r { display: flex; align-items: center; gap: 7px; }
 
@@ -225,7 +213,11 @@ body {
   text-overflow: ellipsis;
 }
 
-.cards.grid .card-title { font-size: 15px; }
+.cards.grid .card-line { display: block; }
+
+.cards.grid .card-title { display: block; font-size: 15px; }
+
+.cards.grid .card-cat { display: block; margin-top: 3px; font-size: 13.5px; }
 
 .card-date { font-size: 16px; opacity: 0.92; flex: none; }
 
@@ -557,3 +549,6 @@ body {
   .fab { right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); }
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
+
+.header h1.brand-title { background: none; -webkit-text-fill-color: currentColor; }
+.header .brand-title-svg { display: block; }

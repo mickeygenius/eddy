@@ -1,4 +1,4 @@
-const CACHE = 'countdown-v37';
+const CACHE = 'countdown-v39';
 const ASSETS = [
   './',
   './index.html',
